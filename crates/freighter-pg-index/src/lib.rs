@@ -154,8 +154,16 @@ impl IndexProvider for PgIndexProvider {
                     for deps_row in dependency_rows {
                         let registry: Option<String> = deps_row.get("registry");
 
+                        // The db stores the publish form of a renamed dependency: `name` is the
+                        // crate and `package` its alias. The index has them the other way around.
+                        let name: String = deps_row.get("name");
+                        let (name, package) = match deps_row.get("package") {
+                            Some(alias) => (alias, Some(name)),
+                            None => (name, None),
+                        };
+
                         deps.push(Dependency {
-                            name: deps_row.get("name"),
+                            name,
                             req: VersionReq::parse(deps_row.get("req"))
                                 .context("Failed to parse dependency version req in db")?,
                             features: deps_row.get("features"),
@@ -164,7 +172,7 @@ impl IndexProvider for PgIndexProvider {
                             target: deps_row.get("target"),
                             kind: deps_row.get("kind"),
                             registry: registry.filter(|x| !x.is_empty()),
-                            package: deps_row.get("package"),
+                            package,
                         });
                     }
 
