@@ -299,7 +299,7 @@ async fn e2e_publish_crate_in_index(
                     target: None,
                     kind: Default::default(),
                     registry: None,
-                    explicit_name_in_toml: None,
+                    explicit_name_in_toml: Some("veg".to_string()),
                 }],
                 features: HashMap::new(),
                 authors: vec![],
@@ -338,6 +338,15 @@ async fn e2e_publish_crate_in_index(
     assert_eq!(index.len(), 1);
 
     assert_eq!(body, &tarball[..]);
+
+    // 8. A renamed dependency is indexed under its new name, with the original in `package`
+    let index = freighter_client
+        .fetch_index(&crate_to_publish_2)
+        .await
+        .unwrap();
+
+    assert_eq!(index[0].deps[0].name, "veg");
+    assert_eq!(index[0].deps[0].package.as_ref(), Some(&crate_to_publish));
 
     server_spawned.abort();
 }
